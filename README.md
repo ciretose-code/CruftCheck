@@ -1,5 +1,7 @@
 # Cruft/Check
 
+[![Tests](https://github.com/ciretose-code/CruftCheck/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/ciretose-code/CruftCheck/actions/workflows/test.yml)
+
 A lightweight macOS utility that finds wasted SSD space in `~/Library` and moves it to the
 Trash. Two modes, native SwiftUI, no background agent, no subscription.
 
@@ -51,10 +53,14 @@ accepting edits the generated project, and the next `xcodegen generate` discards
 xcodebuild -project CruftCheck.xcodeproj -scheme CruftCheck -destination 'platform=macOS' test
 ```
 
-94 tests run against a synthetic `~/Library` built in a temp directory (`Tests/LibraryFixture.swift`),
+99 tests run against a synthetic `~/Library` built in a temp directory (`Tests/LibraryFixture.swift`),
 so the safety-critical paths are exercised without waiting for real cruft to accumulate.
 One test in `TrashServiceTests` genuinely moves a uniquely-named file to the Trash — that
 recoverability is the whole safety guarantee — and removes that exact item afterward.
+
+GitHub Actions runs the suite on macOS 26 and 27 for every push and pull request
+(`.github/workflows/test.yml`), and checks that the committed project still matches
+`project.yml`. The XcodeGen version is pinned there; regenerate with the same one.
 
 ## Signing
 

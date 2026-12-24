@@ -1,0 +1,71 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push supersedes a run still in flight, except on main, where every commit
+# should end up with a result of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    name: Tests (${{ matrix.runner }})
+    # Two OS versions because the app depends on what each one lets it see: macOS 27 hid
+    # the directory the Full Disk Access check relied on, and nothing on 26 would show it.
+    # `xcode-27` is GitHub's label for its macOS 27 image.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, xcode-27]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # No signing flags: Config/Signing.xcconfig signs ad-hoc by default.
+      # Nothing is skipped either: the test that moves a real file to the Trash uses the
+      # runner's own, and removes the file afterward.
+      - name: Run the test suite
+        run: |
+          xcodebuild -version
+          xcodebuild -project CruftCheck.xcodeproj -scheme CruftCheck \
+            -destination 'platform=macOS' test
+
+  project:
+    name: Project matches project.yml
+    runs-on: macos-26
+    timeout-minutes: 10
+    env:
+      # Pinned, since another XcodeGen version can generate a slightly different project.
+      # When updating, regenerate and commit the project with the same version.
+      XCODEGEN_VERSION: 2.49.1
+      XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install XcodeGen
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+
+      - name: Regenerate and compare
+        run: |
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            git diff
+            echo "::error::Generated files are out of date. Run 'xcodegen generate' (${XCODEGEN_VERSION}) and commit the result."
+            exit 1
+          fi
