@@ -1,0 +1,12 @@
+{
+  "scheme": "CruftCheck",
+  "project": "CruftCheck.xcodeproj",
+  "appName": "CruftCheck",
+  "notaryProfile": "osxr-notary",
+  "versionSource": "xcodegen",
+  "projectYml": "project.yml",
+  "infoPlist": "CruftCheck/Info.plist",
+  "releaseBranch": "main",
+  "runTests": true,
+  "minisignPublicKeyURL": "https://ciretose.com/ciretose.pub"
+}

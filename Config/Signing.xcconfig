@@ -20,6 +20,7 @@ DEVELOPMENT_TEAM =
 //     CODE_SIGN_IDENTITY = Apple Development
 //     DEVELOPMENT_TEAM = <YOUR_TEAM_ID>
 //
-// Releases additionally need a Developer ID Application certificate — see Scripts/release.sh,
-// which reads DEVELOPMENT_TEAM back out of the resolved build settings.
+// Releases additionally need a Developer ID Application certificate — see
+// "Releasing" in README.md. The osxr toolkit reads DEVELOPMENT_TEAM back out of the
+// resolved build settings.
 #include? "Signing.local.xcconfig"

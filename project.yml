@@ -76,7 +76,7 @@ targets:
         # the point of putting signing there. Both configurations build with whatever
         # identity Config/Signing.xcconfig resolves to.
         #
-        # Developer ID signing happens at *export*, not at build — release.sh generates
+        # Developer ID signing happens at *export*, not at build — osxr's release.sh generates
         # export options with method=developer-id, and xcodebuild -exportArchive re-signs
         # the archived app on the way out. Pinning Release to "Developer ID Application"
         # instead is what Xcode's "Switch to Development Signing" recommendation exists to

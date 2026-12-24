@@ -85,51 +85,32 @@ and would defeat the arrangement.
 
 ## Releasing
 
-```sh
-./Scripts/release.sh              # bump the build number, keep the version
-./Scripts/release.sh 0.2          # set the version to 0.2 and bump the build
-./Scripts/release.sh --dry-run    # build, sign and package; publish nothing
+Maintainers release with the shared [`osxr` toolkit](https://github.com/ciretose-code/osxr-skills),
+configured in `osxr.json`. In Claude Code, from a clean `main` in sync with `origin`:
+
+```
+/osxr:release                # dry run: test, build, sign and package; publish nothing
+/osxr:release --apply        # notarize and publish, bumping the build number
+/osxr:release 0.2 --apply    # the same, setting the version to 0.2
 ```
 
-The script tests, archives, exports with Developer ID, notarizes and staples the app, packs
-it into a drag-to-Applications DMG, notarizes and staples that too, commits the version bump,
-and publishes a GitHub release.
+Outside Claude Code, run the toolkit's `release.sh` from the repo root with the same arguments.
+A dry run reverts its version bump when it finishes.
 
-**The app and the image are notarized separately, and both waits are real.** A ticket stapled
-to the DMG covers the download but not the copy the user drags to `/Applications`, which would
-leave Gatekeeper needing to reach Apple on first launch — a failure offline. Stapling the app
-must therefore happen before it is copied into the image, and the resulting image is a
-different file that needs its own submission. Expect two notarization round trips.
+One-time machine setup is `/osxr:setup`: a Developer ID Application certificate, the
+`osxr-notary` keychain profile, and a minisign key. Secrets live in `~/.config/osxr/`, never in
+the repo. The signing team comes from `Config/Signing.local.xcconfig` (see [Signing](#signing)).
 
-Two prerequisites, both one-time:
-
-```sh
-# 1. A Developer ID Application certificate in the login keychain.
-#    Xcode › Settings › Accounts › Manage Certificates › + › Developer ID Application
-#    An "Apple Development" certificate cannot be notarized.
-
-# 2. Notary credentials, stored in the keychain
-xcrun notarytool store-credentials "cruftcheck-notary" \
-  --key ~/.private_keys/AuthKey_<KEY_ID>.p8 --key-id <KEY_ID> --issuer <ISSUER_ID>
-```
-
-Preflight verifies both, along with a clean tree on `main` in sync with `origin`, before
-anything slow runs — a missing certificate should cost a second, not a full archive. Set
-`NOTARY_PROFILE=<name>` to reuse credentials stored under another name. A dry run leaves the
-version bump in the working tree; revert it with `git checkout project.yml && xcodegen generate`.
+**The app and the image are notarized separately.** A ticket stapled to the DMG covers the
+download but not the copy the user drags to `/Applications`, which would leave Gatekeeper
+needing to reach Apple on first launch — a failure offline. Expect two notarization round trips.
 
 **The version lives in `project.yml`, not in `project.pbxproj`.** Don't reach for `agvtool`:
 it writes to the pbxproj, which the next `xcodegen generate` overwrites, so the bump would
-silently disappear. The script edits `MARKETING_VERSION`, `CFBundleShortVersionString` and
-`CFBundleVersion` in `project.yml`, regenerates, then reads the values back out of the
-generated `Info.plist` to confirm they took.
+silently disappear. That is why `osxr.json` sets `versionSource` to `xcodegen`.
 
-**Developer ID signing happens at export, not at build.** The script reads `DEVELOPMENT_TEAM`
-back out of the resolved build settings and generates export options from it, so no team
-identifier is committed anywhere; `xcodebuild -exportArchive` re-signs the archived app with
-the distribution certificate on the way out. The script fails if the exported app isn't
-Developer ID signed, which is the check that matters — it tests the artefact that actually
-ships.
+Each release includes `SHA256SUMS` and `SHA256SUMS.minisig`, so downloaders can verify the DMG
+with Hash/Check or `minisign`, using the public key at <https://ciretose.com/ciretose.pub>.
 
 ## Safety model
 
