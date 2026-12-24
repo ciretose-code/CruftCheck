@@ -26,3 +26,7 @@ Packages/
 
 # Machine-local signing, per developer/team — see Config/Signing.xcconfig
 Config/Signing.local.xcconfig
+
+# Release secrets live in ~/.config/osxr/, never here
+*.p8
+*.key
