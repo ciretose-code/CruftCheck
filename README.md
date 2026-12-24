@@ -58,8 +58,8 @@ so the safety-critical paths are exercised without waiting for real cruft to acc
 One test in `TrashServiceTests` genuinely moves a uniquely-named file to the Trash — that
 recoverability is the whole safety guarantee — and removes that exact item afterward.
 
-GitHub Actions runs the suite on macOS 26 and 27 for every push and pull request
-(`.github/workflows/test.yml`), and checks that the committed project still matches
+GitHub Actions runs the suite on macOS 26 and 27 for every pull request and every push to
+`main` (`.github/workflows/test.yml`), and checks that the committed project still matches
 `project.yml`. The XcodeGen version is pinned there; regenerate with the same one.
 
 ## Signing
