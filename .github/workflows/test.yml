@@ -1,3 +1,4 @@
+# The same tests run on macOS 27 in test-macos-27.yml.
 name: Tests
 
 # Pushes run on main only. A branch with an open pull request would otherwise run every
@@ -18,15 +19,8 @@ concurrency:
 
 jobs:
   test:
-    name: Tests (${{ matrix.runner }})
-    # Two OS versions because the app depends on what each one lets it see: macOS 27 hid
-    # the directory the Full Disk Access check relied on, and nothing on 26 would show it.
-    # `xcode-27` is GitHub's label for its macOS 27 image.
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-26, xcode-27]
-    runs-on: ${{ matrix.runner }}
+    name: Tests (macos-26)
+    runs-on: macos-26
     timeout-minutes: 30
     env:
       XCODEGEN_VERSION: 2.49.1
@@ -45,14 +39,14 @@ jobs:
           xcodebuild -project CruftCheck.xcodeproj -scheme CruftCheck \
             -destination 'platform=macOS' test
 
-      # The project check runs here, on one runner only, rather than in a job of its own: it
+      # The project check runs here rather than in a job of its own: it
       # takes seconds, and a separate job would have to wait for another scarce macOS runner.
       # It runs even if the tests failed, so one run reports both problems.
       #
       # XcodeGen is pinned, since another version can generate a slightly different project.
       # When updating, regenerate and commit the project with the same version.
       - name: Install XcodeGen
-        if: ${{ !cancelled() && matrix.runner == 'macos-26' }}
+        if: ${{ !cancelled() }}
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
             "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
@@ -60,7 +54,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
 
       - name: Check that the project matches project.yml
-        if: ${{ !cancelled() && matrix.runner == 'macos-26' }}
+        if: ${{ !cancelled() }}
         run: |
           "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
           if [ -n "$(git status --porcelain)" ]; then
