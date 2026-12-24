@@ -1,6 +1,9 @@
 # Cruft/Check
 
 [![Tests](https://github.com/ciretose-code/CruftCheck/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/ciretose-code/CruftCheck/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/ciretose-code/CruftCheck)](https://github.com/ciretose-code/CruftCheck/releases/latest)
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue)
+[![License](https://img.shields.io/github/license/ciretose-code/CruftCheck)](LICENSE)
 
 A lightweight macOS utility that finds wasted SSD space in `~/Library` and moves it to the
 Trash. Two modes, native SwiftUI, no background agent, no subscription.
