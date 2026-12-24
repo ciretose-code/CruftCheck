@@ -28,6 +28,9 @@ jobs:
         runner: [macos-26, xcode-27]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    env:
+      XCODEGEN_VERSION: 2.49.1
+      XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,28 +45,22 @@ jobs:
           xcodebuild -project CruftCheck.xcodeproj -scheme CruftCheck \
             -destination 'platform=macOS' test
 
-  project:
-    name: Project matches project.yml
-    runs-on: macos-26
-    timeout-minutes: 10
-    env:
-      # Pinned, since another XcodeGen version can generate a slightly different project.
+      # The project check runs here, on one runner only, rather than in a job of its own: it
+      # takes seconds, and a separate job would have to wait for another scarce macOS runner.
+      # It runs even if the tests failed, so one run reports both problems.
+      #
+      # XcodeGen is pinned, since another version can generate a slightly different project.
       # When updating, regenerate and commit the project with the same version.
-      XCODEGEN_VERSION: 2.49.1
-      XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
       - name: Install XcodeGen
+        if: ${{ !cancelled() && matrix.runner == 'macos-26' }}
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
             "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
           echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
 
-      - name: Regenerate and compare
+      - name: Check that the project matches project.yml
+        if: ${{ !cancelled() && matrix.runner == 'macos-26' }}
         run: |
           "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
           if [ -n "$(git status --porcelain)" ]; then
